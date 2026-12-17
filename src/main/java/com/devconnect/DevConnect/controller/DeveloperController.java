@@ -2,7 +2,9 @@ package com.devconnect.DevConnect.controller;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
-import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.service.DeveloperService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -10,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RequestMapping("/api/v1/developers")
 @RestController
@@ -23,39 +24,18 @@ public class DeveloperController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Developer>> getDevelopers() {
-        List<Developer> allDevelopers = developerService.getAllDevelopers();
-
-        if(allDevelopers == null || allDevelopers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(allDevelopers);
+    public ResponseEntity<List<DeveloperResponseDTO>> getDevelopers() {
+        return ResponseEntity.ok(developerService.getAllDevelopers());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Developer> getDeveloperById(@PathVariable Long id) {
-        Optional<Developer> developer = developerService.getDeveloperById(id);
-
-        if(developer.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(developer.get());
+    public ResponseEntity<DeveloperResponseDTO> getDeveloperById(@PathVariable Long id) {
+        return ResponseEntity.ok(developerService.getDeveloperById(id));
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<Developer>> getDeveloperBySkill(
-            @RequestParam String skill,
-            @RequestParam(required = false) String name,
-            @RequestParam(defaultValue = "10") int count) {
-
-        List<Developer> developers = developerService.getDevelopersBySkill(skill);
-        if(developers == null || developers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(developers);
+    public ResponseEntity<List<DeveloperResponseDTO>> getDeveloperBySkill(@RequestParam String skill) {
+        return ResponseEntity.ok(developerService.getDevelopersBySkill(skill));
     }
 
     @PostMapping
@@ -69,5 +49,32 @@ public class DeveloperController {
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<DeveloperResponseDTO> replaceDeveloper(
+            @PathVariable Long id, @Valid @RequestBody UpdateDeveloperRequestDTO request) {
+        try {
+            return ResponseEntity.ok(developerService.replaceDeveloper(id, request));
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<DeveloperResponseDTO> patchDeveloper(
+            @PathVariable Long id, @RequestBody PatchDeveloperRequestDTO request) {
+        try {
+            return ResponseEntity.ok(developerService.patchDeveloper(id, request));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().build();
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Void> handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.notFound().build();
     }
 }
