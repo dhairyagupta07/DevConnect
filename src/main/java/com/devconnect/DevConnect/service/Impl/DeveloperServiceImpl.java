@@ -6,7 +6,9 @@ import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +18,11 @@ import java.util.List;
 public class DeveloperServiceImpl implements DeveloperService {
 
     private final DeveloperRepository developerRepository;
+    private final SkillRepository skillRepository;
 
-    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+    public DeveloperServiceImpl(DeveloperRepository developerRepository, SkillRepository skillRepository) {
         this.developerRepository = developerRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
@@ -59,6 +63,13 @@ public class DeveloperServiceImpl implements DeveloperService {
         newDeveloper.setLinkedInURL(createDeveloperRequestDTO.getLinkedInUrl());
         newDeveloper.setGitHubURL(createDeveloperRequestDTO.getGithubUrl());
         newDeveloper.setYearsOfExperience(createDeveloperRequestDTO.getYearsOfExperience());
+        if (createDeveloperRequestDTO.getSkillIds() != null) {
+            List<Skill> skills = new java.util.ArrayList<>(skillRepository.findAllById(createDeveloperRequestDTO.getSkillIds()));
+            if (skills.size() != createDeveloperRequestDTO.getSkillIds().stream().distinct().count()) {
+                throw new IllegalArgumentException("One or more skillIds do not exist");
+            }
+            newDeveloper.setSkills(skills);
+        }
 
         Developer savedDeveloper = developerRepository.save(newDeveloper);
 

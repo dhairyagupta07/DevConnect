@@ -42,13 +42,13 @@ public class DeveloperController {
     public ResponseEntity<DeveloperResponseDTO> createDeveloper(
             @Valid @RequestBody CreateDeveloperRequestDTO createDeveloperRequestDTO) {
 
-        DeveloperResponseDTO response = developerService.createDeveloper(createDeveloperRequestDTO);
-
-        if(response == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        try {
+            DeveloperResponseDTO response = developerService.createDeveloper(createDeveloperRequestDTO);
+            if(response == null) return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().build();
         }
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
